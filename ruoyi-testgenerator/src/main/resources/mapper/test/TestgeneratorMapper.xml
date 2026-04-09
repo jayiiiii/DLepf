@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.test.mapper.TestgeneratorMapper">
+    
+    <resultMap type="Testgenerator" id="TestgeneratorResult">
+        <result property="id"    column="id"    />
+        <result property="username"    column="username"    />
+        <result property="email"    column="email"    />
+        <result property="birthdate"    column="birthdate"    />
+        <result property="isActive"    column="is_active"    />
+    </resultMap>
+
+    <sql id="selectTestgeneratorVo">
+        select id, username, email, birthdate, is_active from testgenerator
+    </sql>
+
+    <select id="selectTestgeneratorList" parameterType="Testgenerator" resultMap="TestgeneratorResult">
+        <include refid="selectTestgeneratorVo"/>
+        <where>  
+            <if test="username != null  and username != ''"> and username like concat('%', #{username}, '%')</if>
+            <if test="email != null  and email != ''"> and email = #{email}</if>
+            <if test="birthdate != null "> and birthdate = #{birthdate}</if>
+            <if test="isActive != null "> and is_active = #{isActive}</if>
+        </where>
+    </select>
+    
+    <select id="selectTestgeneratorById" parameterType="Long" resultMap="TestgeneratorResult">
+        <include refid="selectTestgeneratorVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertTestgenerator" parameterType="Testgenerator" useGeneratedKeys="true" keyProperty="id">
+        insert into testgenerator
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="username != null and username != ''">username,</if>
+            <if test="email != null and email != ''">email,</if>
+            <if test="birthdate != null">birthdate,</if>
+            <if test="isActive != null">is_active,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="username != null and username != ''">#{username},</if>
+            <if test="email != null and email != ''">#{email},</if>
+            <if test="birthdate != null">#{birthdate},</if>
+            <if test="isActive != null">#{isActive},</if>
+         </trim>
+    </insert>
+
+    <update id="updateTestgenerator" parameterType="Testgenerator">
+        update testgenerator
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="username != null and username != ''">username = #{username},</if>
+            <if test="email != null and email != ''">email = #{email},</if>
+            <if test="birthdate != null">birthdate = #{birthdate},</if>
+            <if test="isActive != null">is_active = #{isActive},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteTestgeneratorById" parameterType="Long">
+        delete from testgenerator where id = #{id}
+    </delete>
+
+    <delete id="deleteTestgeneratorByIds" parameterType="String">
+        delete from testgenerator where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

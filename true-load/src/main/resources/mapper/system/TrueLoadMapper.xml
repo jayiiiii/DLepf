@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.TrueLoadMapper">
+
+    <resultMap type="TrueLoad" id="TrueLoadResult">
+        <result property="id"    column="id"    />
+        <result property="time"    column="time"    />
+        <result property="trueLoad"    column="true_load"    />
+        <result property="maxtem"    column="max_temperature"    />
+        <result property="mintem"    column="min_temperature"    />
+        <result property="avgtem"    column="avg_temperature"    />
+        <result property="humidity"    column="avg_humidity"    />
+        <result property="rain"    column="rainfall"    />
+    </resultMap>
+
+    <sql id="selectTrueLoadVo">
+        select id, time, true_load from true_load
+    </sql>
+
+<!--    单位day-->
+    <select id="selectTrueLoadList" parameterType="TrueLoad" resultMap="TrueLoadResult">
+        SELECT *
+        FROM load_weather_view
+         <where>
+             <if test="params.beginTime != null and params.beginTime != '' and params.endTime != null and params.endTime != ''"> and time between #{params.beginTime} and #{params.endTime}</if>
+            <if test="trueLoad != null">
+                AND l.true_load = #{trueLoad}
+            </if>
+            <!-- 其他查询条件 -->
+        </where>
+    </select>
+
+<!--    单位15min-->
+    <select id="selectTrueLoadDetailList" parameterType="TrueLoad" resultMap="TrueLoadResult">
+        SELECT *
+        FROM true_load
+        <where>
+            <if test="params.beginTime != null and params.beginTime != '' and params.endTime != null and params.endTime != ''"> and time between #{params.beginTime} and #{params.endTime}</if>
+            <if test="trueLoad != null">
+                AND l.true_load = #{trueLoad}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectTrueLoadById" parameterType="Long" resultMap="TrueLoadResult">
+
+        SELECT *
+        FROM load_weather_view
+        where id = #{id}
+    </select>
+
+    <insert id="insertTrueLoad" parameterType="TrueLoad">
+        insert into load_weather_view
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if>
+            <if test="time != null">time,</if>
+            <if test="trueLoad != null">true_load,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="time != null">#{time},</if>
+            <if test="trueLoad != null">#{trueLoad},</if>
+        </trim>
+    </insert>
+
+    <update id="updateTrueLoad" parameterType="TrueLoad">
+        update load_weather_view
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="time != null">time = #{time},</if>
+            <if test="trueLoad != null">true_load = #{trueLoad},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteTrueLoadById" parameterType="Long">
+        delete from load_weather_view where id = #{id}
+    </delete>
+
+    <delete id="deleteTrueLoadByIds" parameterType="String">
+        delete from load_weather_view where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

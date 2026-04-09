@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.PredictedLoadMapper">
+    
+    <resultMap type="PredictedLoad" id="PredictedLoadResult">
+        <result property="id"    column="id"    />
+        <result property="time"    column="time"    />
+        <result property="predictedLoad"    column="predicted_load"    />
+    </resultMap>
+
+    <sql id="selectPredictedLoadVo">
+        <if test="granularity != '15min' || granularity != ''">
+            <choose>
+                <when test="params.granularity == '1h'">
+                    SELECT
+                    ROW_NUMBER() OVER (ORDER BY DATE_FORMAT(time, '%Y-%m-%d %H:00:00')) AS id,
+                    DATE_FORMAT(time, '%Y-%m-%d %H:00:00') AS time,
+                    ROUND(SUM(predicted_load), 2) AS predicted_load
+                </when>
+                <when test="params.granularity == '24h'">
+                    SELECT
+                    ROW_NUMBER() OVER (ORDER BY DATE_FORMAT(time, '%Y-%m-%d 00:00:00')) AS id,
+                    DATE_FORMAT(time, '%Y-%m-%d 00:00:00') AS time,
+                    ROUND(SUM(predicted_load), 2) AS predicted_load
+                </when>
+                <otherwise>
+                    SELECT id, time, predicted_load
+                </otherwise>
+            </choose>
+        </if>
+        <if test="granularity == '15min' || granularity == '' ">
+        SELECT id, time, predicted_load
+        </if>
+        FROM predicted_load
+    </sql>
+
+
+    <!-- 主查询语句 -->
+    <select id="selectPredictedLoadList" parameterType="PredictedLoad" resultMap="PredictedLoadResult">
+        <include refid="selectPredictedLoadVo"/>
+        <where>
+            <if test="predictedLoad != null">
+                AND predicted_load = #{predictedLoad}
+            </if>
+            <if test="params.beginTime != null">
+                AND time &gt;= #{params.beginTime}
+            </if>
+            <if test="params.endTime != null">
+                AND time &lt;= #{params.endTime}
+            </if>
+            <if test="params.beginPredictedLoad != null and params.beginPredictedLoad != '' and params.endPredictedLoad != null and params.endPredictedLoad != ''"> and predicted_load between #{params.beginPredictedLoad} and #{params.endPredictedLoad}</if>
+        </where>
+
+        <if test="params.granularity != null and params.granularity != '15min'">
+            GROUP BY DATE_FORMAT(time,
+            <choose>
+                <when test="params.granularity == '1h'">'%Y-%m-%d %H:00:00'</when>
+                <when test="params.granularity == '24h'">'%Y-%m-%d 00:00:00'</when>
+                <otherwise>'%Y-%m-%d %H:%i:%s'</otherwise>
+            </choose>
+            )
+            ORDER BY time ASC
+        </if>
+    </select>
+
+    <select id="selectPredictedLoadByTime" parameterType="Date" resultMap="PredictedLoadResult">
+        SELECT id, time, predicted_load
+        FROM predicted_load
+        where time = #{time}
+    </select>
+
+    <insert id="insertPredictedLoad" parameterType="PredictedLoad">
+        insert into predicted_load
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="time != null">time,</if>
+            <if test="predictedLoad != null">predicted_load,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="time != null">#{time},</if>
+            <if test="predictedLoad != null">#{predictedLoad},</if>
+         </trim>
+    </insert>
+
+    <update id="updatePredictedLoad" parameterType="PredictedLoad">
+        update predicted_load
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="predictedLoad != null">predicted_load = #{predictedLoad},</if>
+        </trim>
+        where time = #{time}
+    </update>
+
+    <delete id="deletePredictedLoadByTime" parameterType="Date">
+        delete from predicted_load where time = #{time}
+    </delete>
+
+    <delete id="deletePredictedLoadByTimes" parameterType="String">
+        delete from predicted_load where time in 
+        <foreach item="time" collection="array" open="(" separator="," close=")">
+            #{time}
+        </foreach>
+    </delete>
+
+    <update id="invalidateOldRecords" parameterType="java.util.Map">
+        UPDATE predicted_load
+        SET flag = 0
+        WHERE flag = 1 AND time &lt; CURDATE()
+    </update>
+
+
+</mapper>

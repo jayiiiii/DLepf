@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.LoadThresholdMapper">
+    
+    <resultMap type="LoadThreshold" id="LoadThresholdResult">
+        <result property="time"    column="time"    />
+        <result property="threshold"    column="threshold"    />
+        <result property="dataStandard"    column="data_standard"    />
+    </resultMap>
+
+    <sql id="selectLoadThresholdVo">
+        select time, threshold, data_standard from load_threshold
+    </sql>
+
+    <select id="selectLoadThresholdList" parameterType="LoadThreshold" resultMap="LoadThresholdResult">
+        <include refid="selectLoadThresholdVo"/>
+        <where>
+            <if test="params.beginTime != null and params.beginTime != ''
+                  and params.endTime != null and params.endTime != ''">
+                AND time &gt;= #{params.beginTime} AND time &lt; #{params.endTime}
+            </if>
+            <if test="threshold != null">
+                AND threshold = #{threshold}
+            </if>
+            <if test="dataStandard != null">
+                AND data_standard = #{dataStandard}
+            </if>
+        </where>
+    </select>
+
+    
+    <select id="selectLoadThresholdByTime" parameterType="Date" resultMap="LoadThresholdResult">
+        <include refid="selectLoadThresholdVo"/>
+        where time = #{time}
+    </select>
+
+    <insert id="insertLoadThreshold" parameterType="LoadThreshold">
+        insert into load_threshold
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="time != null">time,</if>
+            <if test="threshold != null">threshold,</if>
+            <if test="dataStandard != null">data_standard,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="time != null">#{time},</if>
+            <if test="threshold != null">#{threshold},</if>
+            <if test="dataStandard != null">#{dataStandard},</if>
+         </trim>
+    </insert>
+
+    <update id="updateLoadThreshold" parameterType="LoadThreshold">
+        update load_threshold
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="threshold != null">threshold = #{threshold},</if>
+            <if test="dataStandard != null">data_standard = #{dataStandard},</if>
+        </trim>
+        where time = #{time}
+    </update>
+
+    <delete id="deleteLoadThresholdByTime" parameterType="Date">
+        delete from load_threshold where time = #{time}
+    </delete>
+
+    <delete id="deleteLoadThresholdByTimes" parameterType="String">
+        delete from load_threshold where time in 
+        <foreach item="time" collection="array" open="(" separator="," close=")">
+            #{time}
+        </foreach>
+    </delete>
+</mapper>
